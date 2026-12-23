@@ -22,7 +22,7 @@ const ogImage = new URL("/avatar.png", site);
     <meta name="author" content="Derek Mayor" />
     <link rel="canonical" href={canonicalURL} />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#FAF1DF" id="theme-color" />
+    <meta name="theme-color" content="#FFFFFF" id="theme-color" />
     <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png" />
     <link rel="shortcut icon" type="image/png" href="/favicon-64.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
@@ -40,26 +40,28 @@ const ogImage = new URL("/avatar.png", site);
     <script is:inline>
       (() => {
         try {
-          const stored = localStorage.getItem("theme");
-          const prefersDark = window.matchMedia(
-            "(prefers-color-scheme: dark)"
-          ).matches;
-          const theme =
-            stored === "light" || stored === "dark"
-              ? stored
-              : prefersDark
-                ? "dark"
-                : "light";
-          document.documentElement.dataset.theme = theme;
-          document.documentElement.style.colorScheme = theme;
-          const meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) {
-            meta.setAttribute(
-              "content",
-              theme === "dark" ? "#141110" : "#FAF1DF"
-            );
+          localStorage.removeItem("theme");
+        } catch {}
+
+        let mode = "system";
+        try {
+          const stored = localStorage.getItem("derek-theme");
+          if (stored === "system" || stored === "light" || stored === "dark") {
+            mode = stored;
           }
         } catch {}
+
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        const theme = mode === "system" ? (prefersDark ? "dark" : "light") : mode;
+
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.dataset.themeMode = mode;
+        document.documentElement.style.colorScheme = theme;
+
+        const meta = document.getElementById("theme-color");
+        if (meta) {
+          meta.setAttribute("content", theme === "dark" ? "#0A0A0A" : "#FFFFFF");
+        }
       })();
     </script>
     <meta name="generator" content={Astro.generator} />
@@ -69,45 +71,70 @@ const ogImage = new URL("/avatar.png", site);
     <script is:inline>
       (() => {
         const root = document.documentElement;
-        const toggle = document.getElementById("theme-toggle");
-        const meta = document.querySelector('meta[name="theme-color"]');
         const media = window.matchMedia("(prefers-color-scheme: dark)");
-        const current = () => (root.dataset.theme === "dark" ? "dark" : "light");
+        const meta = document.getElementById("theme-color");
+        const buttons = Array.from(document.querySelectorAll("[data-set-theme]"));
 
-        const apply = (theme) => {
-          root.dataset.theme = theme;
-          root.style.colorScheme = theme;
+        const apply = (mode, persist) => {
+          const resolved =
+            mode === "system" ? (media.matches ? "dark" : "light") : mode;
+
+          root.dataset.theme = resolved;
+          root.dataset.themeMode = mode;
+          root.style.colorScheme = resolved;
+
           if (meta) {
             meta.setAttribute(
               "content",
-              theme === "dark" ? "#141110" : "#FAF1DF"
+              resolved === "dark" ? "#0A0A0A" : "#FFFFFF"
             );
           }
-          if (toggle) {
-            const next = theme === "dark" ? "light" : "dark";
-            const label = `Switch to ${next} theme`;
-            toggle.setAttribute("aria-label", label);
-            toggle.setAttribute("title", label);
+
+          if (persist) {
+            try {
+              if (mode === "system") {
+                localStorage.removeItem("derek-theme");
+              } else {
+                localStorage.setItem("derek-theme", mode);
+              }
+            } catch {}
+          }
+
+          for (const button of buttons) {
+            const active = button.dataset.setTheme === mode;
+            button.setAttribute("aria-pressed", active ? "true" : "false");
+            button.classList.toggle("is-active", active);
           }
         };
 
-        apply(current());
+        const storedMode = root.dataset.themeMode;
+        const initialMode =
+          storedMode === "light" || storedMode === "dark" || storedMode === "system"
+            ? storedMode
+            : "system";
 
-        toggle?.addEventListener("click", () => {
-          const next = current() === "dark" ? "light" : "dark";
-          apply(next);
-          try {
-            localStorage.setItem("theme", next);
-          } catch {}
-        });
+        apply(initialMode, false);
 
-        media.addEventListener?.("change", (event) => {
-          try {
-            const stored = localStorage.getItem("theme");
-            if (stored === "light" || stored === "dark") return;
-          } catch {}
-          apply(event.matches ? "dark" : "light");
-        });
+        for (const button of buttons) {
+          button.addEventListener("click", () => {
+            const mode = button.dataset.setTheme;
+            if (mode === "system" || mode === "light" || mode === "dark") {
+              apply(mode, true);
+            }
+          });
+        }
+
+        const onSystemChange = () => {
+          if ((root.dataset.themeMode || "system") === "system") {
+            apply("system", false);
+          }
+        };
+
+        if (media.addEventListener) {
+          media.addEventListener("change", onSystemChange);
+        } else if (media.addListener) {
+          media.addListener(onSystemChange);
+        }
       })();
     </script>
   </body>

@@ -5,7 +5,7 @@ import sitemap from '@astrojs/sitemap';
 
 // https://astro.build/config
 export default defineConfig({
-  site: 'https://derekmayor.github.io',
+  site: 'https://derek.fabian4.site',
   base: '/',
   integrations: [
     // Use legacy tailwind integration which works with v3 and v4 (via postcss)

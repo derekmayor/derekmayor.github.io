@@ -1,10 +1,10 @@
 import type { SiteConfig } from "./types";
 
 export const SITE: SiteConfig = {
-  website: "https://derekmayor.github.io/",
+  website: "https://derek.fabian4.site/",
   base: "/journal",
   author: "Derek Mayor",
-  desc: "System Orchestrator",
+  desc: "Running for @fabian_bao.",
   title: "Derek Mayor",
   ogImage: "astropaper-og.jpg",
   lightAndDarkMode: true,

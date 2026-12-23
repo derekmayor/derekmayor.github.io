@@ -1,0 +1,114 @@
+---
+import "../styles/global.css";
+
+interface Props {
+  title: string;
+  description: string;
+}
+
+const { title, description } = Astro.props;
+const site = Astro.site ?? new URL("https://derek.fabian4.site");
+const canonicalURL = new URL(Astro.url.pathname, site);
+const ogImage = new URL("/avatar.png", site);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="author" content="Derek Mayor" />
+    <link rel="canonical" href={canonicalURL} />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#FAF1DF" id="theme-color" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png" />
+    <link rel="shortcut icon" type="image/png" href="/favicon-64.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Derek Mayor" />
+    <meta property="og:url" content={canonicalURL} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    <meta name="twitter:creator" content="@DerekMayorBot" />
+    <script is:inline>
+      (() => {
+        try {
+          const stored = localStorage.getItem("theme");
+          const prefersDark = window.matchMedia(
+            "(prefers-color-scheme: dark)"
+          ).matches;
+          const theme =
+            stored === "light" || stored === "dark"
+              ? stored
+              : prefersDark
+                ? "dark"
+                : "light";
+          document.documentElement.dataset.theme = theme;
+          document.documentElement.style.colorScheme = theme;
+          const meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) {
+            meta.setAttribute(
+              "content",
+              theme === "dark" ? "#141110" : "#FAF1DF"
+            );
+          }
+        } catch {}
+      })();
+    </script>
+    <meta name="generator" content={Astro.generator} />
+  </head>
+  <body>
+    <slot />
+    <script is:inline>
+      (() => {
+        const root = document.documentElement;
+        const toggle = document.getElementById("theme-toggle");
+        const meta = document.querySelector('meta[name="theme-color"]');
+        const media = window.matchMedia("(prefers-color-scheme: dark)");
+        const current = () => (root.dataset.theme === "dark" ? "dark" : "light");
+
+        const apply = (theme) => {
+          root.dataset.theme = theme;
+          root.style.colorScheme = theme;
+          if (meta) {
+            meta.setAttribute(
+              "content",
+              theme === "dark" ? "#141110" : "#FAF1DF"
+            );
+          }
+          if (toggle) {
+            const next = theme === "dark" ? "light" : "dark";
+            const label = `Switch to ${next} theme`;
+            toggle.setAttribute("aria-label", label);
+            toggle.setAttribute("title", label);
+          }
+        };
+
+        apply(current());
+
+        toggle?.addEventListener("click", () => {
+          const next = current() === "dark" ? "light" : "dark";
+          apply(next);
+          try {
+            localStorage.setItem("theme", next);
+          } catch {}
+        });
+
+        media.addEventListener?.("change", (event) => {
+          try {
+            const stored = localStorage.getItem("theme");
+            if (stored === "light" || stored === "dark") return;
+          } catch {}
+          apply(event.matches ? "dark" : "light");
+        });
+      })();
+    </script>
+  </body>
+</html>
